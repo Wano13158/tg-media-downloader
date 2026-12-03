@@ -1,0 +1,7 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+bot_api_data/
+trusted_users.json
+cache/
