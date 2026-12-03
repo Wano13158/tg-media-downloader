@@ -36,7 +36,115 @@ router = Router()
 
 PENDING_URLS: dict[str, tuple[float, str]] = {}
 TRUSTED_FILE = Path(__file__).parent / "trusted_users.json"
+LANG_FILE = Path(__file__).parent / "user_langs.json"
 RAM_MEDIA_DIR = Path("/dev/shm/tg_media_dl")
+
+TEXTS: dict[str, dict[str, str]] = {
+    "uk": {
+        "choose_lang": "🌐 Обери мову / Choose language / Выбери язык:",
+        "lang_saved": "✅ Мову змінено на українську!\n\n👋 Кидай посилання на відео, фото або плейлист (YouTube, TikTok, Instagram, Facebook тощо) — я завантажу для тебе.\n\n🌐 Змінити мову: /lang",
+        "link_expired": "⚠️ Посилання застаріло, надішли ще раз.",
+        "choose_format": "Обери формат завантаження:",
+        "btn_best": "🎬 Найкраще (MP4)",
+        "btn_720": "📱 720p (MP4)",
+        "btn_mp3": "🎵 Аудіо (MP3)",
+        "btn_pl": "🎶 Весь плейлист у MP3",
+        "btn_all": "♾ Усі",
+        "pl_found": "🎶 Знайдено плейлист! Скільки треків завантажити у MP3?",
+        "pl_ask": "🎶 Скільки треків завантажити у MP3?",
+        "downloading": "⏳ Завантажую...",
+        "downloading_pl": "⏳ Завантажую плейлист у MP3...",
+        "pl_progress": "{icon} Качаю плейлист: надіслано {sent}{total} (готово ще {ready})...",
+        "pl_sent": "⏳ Надіслано треків: {sent}{more}",
+        "pl_more": " (ще качаю далі...)",
+        "too_long": "❌ Відео занадто довге (ліміт 12 годин).",
+        "compressing": "⏳ Файл важить {size:.1f} МБ (ліміт {max_mb} МБ), стискаю...",
+        "too_big_local": "⚠️ Файл важить {size:.1f} МБ (ліміт {max_mb} МБ).\nЗбережено локально: <code>{path}</code>",
+        "dl_fail": "❌ Не вдалося завантажити:\n<pre>{err}</pre>",
+        "send_fail": "❌ Помилка надсилання: {err}",
+    },
+    "en": {
+        "choose_lang": "🌐 Choose language / Обери мову / Выбери язык:",
+        "lang_saved": "✅ Language set to English!\n\n👋 Send a link to any video, photo, or playlist (YouTube, TikTok, Instagram, Facebook, etc.) — I'll download it for you.\n\n🌐 Change language: /lang",
+        "link_expired": "⚠️ Link expired, please send it again.",
+        "choose_format": "Choose download format:",
+        "btn_best": "🎬 Best (MP4)",
+        "btn_720": "📱 720p (MP4)",
+        "btn_mp3": "🎵 Audio (MP3)",
+        "btn_pl": "🎶 Full playlist as MP3",
+        "btn_all": "♾ All",
+        "pl_found": "🎶 Playlist found! How many tracks to download as MP3?",
+        "pl_ask": "🎶 How many tracks to download as MP3?",
+        "downloading": "⏳ Downloading...",
+        "downloading_pl": "⏳ Downloading playlist as MP3...",
+        "pl_progress": "{icon} Downloading playlist: sent {sent}{total} ({ready} more ready)...",
+        "pl_sent": "⏳ Tracks sent: {sent}{more}",
+        "pl_more": " (still downloading...)",
+        "too_long": "❌ Video is too long (12-hour limit).",
+        "compressing": "⏳ File is {size:.1f} MB (limit {max_mb} MB), compressing...",
+        "too_big_local": "⚠️ File is {size:.1f} MB (limit {max_mb} MB).\nSaved locally: <code>{path}</code>",
+        "dl_fail": "❌ Failed to download:\n<pre>{err}</pre>",
+        "send_fail": "❌ Failed to send: {err}",
+    },
+    "ru": {
+        "choose_lang": "🌐 Выбери язык / Обери мову / Choose language:",
+        "lang_saved": "✅ Язык изменён на русский!\n\n👋 Кидай ссылку на видео, фото или плейлист (YouTube, TikTok, Instagram, Facebook и т.д.) — я скачаю для тебя.\n\n🌐 Сменить язык: /lang",
+        "link_expired": "⚠️ Ссылка устарела, отправь ещё раз.",
+        "choose_format": "Выбери формат загрузки:",
+        "btn_best": "🎬 Лучшее (MP4)",
+        "btn_720": "📱 720p (MP4)",
+        "btn_mp3": "🎵 Аудио (MP3)",
+        "btn_pl": "🎶 Весь плейлист в MP3",
+        "btn_all": "♾ Все",
+        "pl_found": "🎶 Найден плейлист! Сколько треков скачать в MP3?",
+        "pl_ask": "🎶 Сколько треков скачать в MP3?",
+        "downloading": "⏳ Скачиваю...",
+        "downloading_pl": "⏳ Скачиваю плейлист в MP3...",
+        "pl_progress": "{icon} Качаю плейлист: отправлено {sent}{total} (готово ещё {ready})...",
+        "pl_sent": "⏳ Отправлено треков: {sent}{more}",
+        "pl_more": " (ещё качаю дальше...)",
+        "too_long": "❌ Видео слишком длинное (лимит 12 часов).",
+        "compressing": "⏳ Файл весит {size:.1f} МБ (лимит {max_mb} МБ), сжимаю...",
+        "too_big_local": "⚠️ Файл весит {size:.1f} МБ (лимит {max_mb} МБ).\nСохранён локально: <code>{path}</code>",
+        "dl_fail": "❌ Не удалось скачать:\n<pre>{err}</pre>",
+        "send_fail": "❌ Ошибка отправки: {err}",
+    },
+}
+
+
+def load_langs() -> dict[str, str]:
+    if LANG_FILE.exists():
+        try:
+            return json.loads(LANG_FILE.read_text())
+        except Exception:
+            pass
+    return {}
+
+
+def save_langs(langs: dict[str, str]) -> None:
+    LANG_FILE.write_text(json.dumps(langs))
+
+
+def get_lang(user_id: int) -> str:
+    lang = load_langs().get(str(user_id), "uk")
+    return lang if lang in TEXTS else "uk"
+
+
+def tr(user_id: int, key: str, **kwargs) -> str:
+    tpl = TEXTS[get_lang(user_id)].get(key, TEXTS["uk"][key])
+    return tpl.format(**kwargs) if kwargs else tpl
+
+
+def lang_kb() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text="🇺🇦 Українська", callback_data="setlang:uk"),
+                InlineKeyboardButton(text="🇬🇧 English", callback_data="setlang:en"),
+                InlineKeyboardButton(text="🇷🇺 Русский", callback_data="setlang:ru"),
+            ]
+        ]
+    )
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
 GIF_EXTS = {".gif"}
@@ -87,10 +195,24 @@ async def safe_edit_text(message: Message, text: str, **kwargs) -> None:
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
-    await message.answer(
-        "👋 Привіт! Кидай посилання на відео, фото або плейлист "
-        "(YouTube, TikTok, Instagram, Facebook тощо) — я завантажу для тебе."
-    )
+    await message.answer(tr(message.from_user.id, "choose_lang"), reply_markup=lang_kb())
+
+
+@router.message(Command("lang"))
+async def cmd_lang(message: Message):
+    await message.answer(tr(message.from_user.id, "choose_lang"), reply_markup=lang_kb())
+
+
+@router.callback_query(F.data.startswith("setlang:"))
+async def cb_set_lang(cb: CallbackQuery):
+    lang = cb.data.split(":", 1)[1]
+    if lang not in TEXTS:
+        return
+    langs = load_langs()
+    langs[str(cb.from_user.id)] = lang
+    save_langs(langs)
+    await safe_edit_text(cb.message, TEXTS[lang]["lang_saved"])
+    await cb.answer()
 
 
 @router.message(Command("trust"))
@@ -382,7 +504,7 @@ def clean_audio_title(path: Path) -> str:
     return m.group(1) if m else name
 
 
-async def send_media_files(status_msg: Message, files: list[Path], mode: str, max_mb: int) -> bool:
+async def send_media_files(status_msg: Message, files: list[Path], mode: str, max_mb: int, user_id: int = 0) -> bool:
     images = [f for f in files if f.suffix.lower() in IMAGE_EXTS]
     gifs = [f for f in files if f.suffix.lower() in GIF_EXTS]
     audios = [f for f in files if f.suffix.lower() in AUDIO_EXTS]
@@ -432,7 +554,7 @@ async def send_media_files(status_msg: Message, files: list[Path], mode: str, ma
         send_v = v
         compressed: Path | None = None
         if size_mb > max_mb:
-            await safe_edit_text(status_msg, f"⏳ Файл важить {size_mb:.1f} МБ (ліміт {max_mb} МБ), стискаю...")
+            await safe_edit_text(status_msg, tr(user_id, "compressing", size=size_mb, max_mb=max_mb))
             compressed = v.with_name(v.stem + "_tg.mp4")
             ff = await asyncio.create_subprocess_exec(
                 "ffmpeg", "-y", "-i", str(v),
@@ -449,8 +571,7 @@ async def send_media_files(status_msg: Message, files: list[Path], mode: str, ma
         if size_mb > max_mb:
             await safe_edit_text(
                 status_msg,
-                f"⚠️ Файл важить {size_mb:.1f} МБ (ліміт {max_mb} МБ).\n"
-                f"Збережено локально: <code>{esc(str(v))}</code>",
+                tr(user_id, "too_big_local", size=size_mb, max_mb=max_mb, path=esc(str(v))),
                 parse_mode="HTML",
             )
             return False
@@ -488,10 +609,10 @@ async def process_media_download(
     if cached_files:
         for f in cached_files:
             os.utime(f, None)
-        await safe_edit_text(status_msg, "⏳ Завантажую...")
+        await safe_edit_text(status_msg, tr(user_id, "downloading"))
         files_to_send = cached_files
     else:
-        await safe_edit_text(status_msg, "⏳ Завантажую...")
+        await safe_edit_text(status_msg, tr(user_id, "downloading"))
         est_size = 0
         ytdlp_ok = False
         ytdlp_err = ""
@@ -501,7 +622,8 @@ async def process_media_download(
         if mode == "pl_mp3":
             pl_url = normalize_url(url, "pl_mp3")
             use_ram = psutil.virtual_memory().available > 1024 * 1024**2
-            base_status = "⏳⚡ Завантажую плейлист у MP3..." if (use_ram and is_allowed(user_id)) else "⏳ Завантажую плейлист у MP3..."
+            dl_txt = tr(user_id, "downloading_pl")
+            base_status = dl_txt.replace("⏳ ", "⏳⚡ ", 1) if (use_ram and is_allowed(user_id)) else dl_txt
             await safe_edit_text(status_msg, base_status)
 
             base_dir = RAM_MEDIA_DIR if use_ram else config.MEDIA_TMP_DIR
@@ -557,7 +679,7 @@ async def process_media_download(
                     last_shown_ready = -1
                     await safe_edit_text(
                         status_msg,
-                        f"⏳ Надіслано треків: {sent_count}" + ("" if final else " (ще качаю далі...)"),
+                        tr(user_id, "pl_sent", sent=sent_count, more="" if final else tr(user_id, "pl_more")),
                     )
                     await asyncio.sleep(0.5)
 
@@ -567,7 +689,7 @@ async def process_media_download(
                     total_part = "" if pl_limit == "all" else f"/{pl_limit}"
                     await safe_edit_text(
                         status_msg,
-                        f"{icon} Качаю плейлист: надіслано {sent_count}{total_part} (готово ще {len(ready)})...",
+                        tr(user_id, "pl_progress", icon=icon, sent=sent_count, total=total_part, ready=len(ready)),
                     )
 
             comm_task = asyncio.create_task(proc.communicate())
@@ -617,7 +739,7 @@ async def process_media_download(
                 info = json.loads(probe_out.decode(errors="ignore"))
                 dur = info.get("duration") or 0
                 if not trusted and dur > 43200:
-                    await safe_edit_text(status_msg, "❌ Відео занадто довге (ліміт 12 годин).")
+                    await safe_edit_text(status_msg, tr(user_id, "too_long"))
                     return
                 est_size = extract_ytdlp_est_size(info)
             except Exception:
@@ -680,27 +802,27 @@ async def process_media_download(
                         await safe_edit_text(status_msg, "⏳⚡ Завантажую...")
 
         if not files_to_send and not ytdlp_ok:
-            err = ytdlp_err[-400:] if ytdlp_err else "Невідома помилка"
+            err = ytdlp_err[-400:] if ytdlp_err else "Unknown error"
             await safe_edit_text(
-                status_msg, f"❌ Не вдалося завантажити:\n<pre>{esc(err)}</pre>", parse_mode="HTML"
+                status_msg, tr(user_id, "dl_fail", err=esc(err)), parse_mode="HTML"
             )
             for p in ram_paths_to_clean:
                 shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
             return
 
     try:
-        ok = await send_media_files(status_msg, files_to_send, mode, max_mb)
+        ok = await send_media_files(status_msg, files_to_send, mode, max_mb, user_id=user_id)
         if ok:
             await status_msg.delete()
     except Exception as e:
-        await safe_edit_text(status_msg, f"❌ Помилка надсилання: {esc(str(e))}", parse_mode="HTML")
+        await safe_edit_text(status_msg, tr(user_id, "send_fail", err=esc(str(e))), parse_mode="HTML")
     finally:
         for p in ram_paths_to_clean:
             if str(p).startswith(str(RAM_MEDIA_DIR)):
                 shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
 
 
-def playlist_count_kb(key: str) -> InlineKeyboardMarkup:
+def playlist_count_kb(key: str, user_id: int = 0) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
@@ -711,7 +833,7 @@ def playlist_count_kb(key: str) -> InlineKeyboardMarkup:
             [
                 InlineKeyboardButton(text="65", callback_data=f"dl:{key}:pl_mp3:65"),
                 InlineKeyboardButton(text="100", callback_data=f"dl:{key}:pl_mp3:100"),
-                InlineKeyboardButton(text="♾ Усі", callback_data=f"dl:{key}:pl_mp3:all"),
+                InlineKeyboardButton(text=tr(user_id, "btn_all"), callback_data=f"dl:{key}:pl_mp3:all"),
             ],
         ]
     )
@@ -721,9 +843,13 @@ def playlist_count_kb(key: str) -> InlineKeyboardMarkup:
 async def cb_playlist_ask(cb: CallbackQuery):
     key = cb.data.split(":", 1)[1]
     if key not in PENDING_URLS:
-        await cb.answer("⚠️ Посилання застаріло, надішли ще раз.", show_alert=True)
+        await cb.answer(tr(cb.from_user.id, "link_expired"), show_alert=True)
         return
-    await safe_edit_text(cb.message, "🎶 Скільки треків завантажити у MP3?", reply_markup=playlist_count_kb(key))
+    await safe_edit_text(
+        cb.message,
+        tr(cb.from_user.id, "pl_ask"),
+        reply_markup=playlist_count_kb(key, cb.from_user.id),
+    )
     await cb.answer()
 
 
@@ -734,7 +860,7 @@ async def cb_download_media(cb: CallbackQuery):
     pl_limit = parts[3] if len(parts) > 3 else "25"
     entry = PENDING_URLS.get(key)
     if not entry:
-        await cb.answer("⚠️ Посилання застаріло, надішли ще раз.", show_alert=True)
+        await cb.answer(tr(cb.from_user.id, "link_expired"), show_alert=True)
         return
     _, url = entry
     await cb.answer()
@@ -743,6 +869,7 @@ async def cb_download_media(cb: CallbackQuery):
 
 @router.message(F.text)
 async def handle_text_messages(message: Message):
+    uid = message.from_user.id
     match = URL_RE.search(message.text or "")
     if not match:
         return
@@ -750,8 +877,8 @@ async def handle_text_messages(message: Message):
     resolved_url = await resolve_short_url(url)
 
     if is_likely_photo_url(resolved_url):
-        status_msg = await message.reply("⏳ Завантажую...")
-        await process_media_download(status_msg, message.from_user.id, resolved_url, "photo")
+        status_msg = await message.reply(tr(uid, "downloading"))
+        await process_media_download(status_msg, uid, resolved_url, "photo")
         return
 
     now = time.time()
@@ -765,24 +892,24 @@ async def handle_text_messages(message: Message):
     is_pure_pl, has_pl = classify_playlist_url(resolved_url)
     if is_pure_pl:
         await message.reply(
-            "🎶 Знайдено плейлист! Скільки треків завантажити у MP3?",
-            reply_markup=playlist_count_kb(key),
+            tr(uid, "pl_found"),
+            reply_markup=playlist_count_kb(key, uid),
         )
         return
 
     rows = [
         [
-            InlineKeyboardButton(text="🎬 Найкраще (MP4)", callback_data=f"dl:{key}:best"),
-            InlineKeyboardButton(text="📱 720p (MP4)", callback_data=f"dl:{key}:720"),
+            InlineKeyboardButton(text=tr(uid, "btn_best"), callback_data=f"dl:{key}:best"),
+            InlineKeyboardButton(text=tr(uid, "btn_720"), callback_data=f"dl:{key}:720"),
         ],
         [
-            InlineKeyboardButton(text="🎵 Аудіо (MP3)", callback_data=f"dl:{key}:mp3"),
+            InlineKeyboardButton(text=tr(uid, "btn_mp3"), callback_data=f"dl:{key}:mp3"),
         ],
     ]
     if has_pl:
-        rows.append([InlineKeyboardButton(text="🎶 Весь плейлист у MP3", callback_data=f"plask:{key}")])
+        rows.append([InlineKeyboardButton(text=tr(uid, "btn_pl"), callback_data=f"plask:{key}")])
 
-    await message.reply("Обери формат завантаження:", reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
+    await message.reply(tr(uid, "choose_format"), reply_markup=InlineKeyboardMarkup(inline_keyboard=rows))
 
 
 def cleanup_media_once() -> None:

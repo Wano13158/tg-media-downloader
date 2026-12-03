@@ -5,3 +5,4 @@ __pycache__/
 bot_api_data/
 trusted_users.json
 cache/
+user_langs.json
