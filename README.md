@@ -1,42 +1,54 @@
-# TG Media Downloader Bot
+# 📥 TG Media Downloader Bot
 
-Fast Telegram bot for downloading **videos, photos, slideshows, and MP3 playlists** from YouTube, TikTok, Instagram, Facebook, Pinterest, etc.
-
-*[Українська версія нижче](#-українська-версія)*
-
-## Features
-- **Auto-detection (Photo vs Video vs Playlist):**
-  - Sends photos/carousels/slideshows immediately without extra menus (including YouTube Community `/post/...` and TikTok `/photo/...` with audio reply).
-  - Video links offer quality selection: `Best (MP4)`, `720p (MP4)`, or `Audio (MP3)`.
-  - Playlists offer track count selection (`10`, `25`, `50`, `65`, `100`, `All`) and **stream batches of 10 tracks** directly while downloading, with embedded cover art and metadata.
-- **RAM-first Downloading:** Downloads to `/dev/shm` (RAM) when enough free memory is available and deletes immediately after sending to reduce SSD wear.
-- **Smart Cache:** Normalized URL caching with automatic 50 GB disk cap cleanup (LRU-style by last access).
-- **2 GB File Limit Support:** Optional local `telegram-bot-api` Docker setup (`docker-compose.yml`), plus automatic `ffmpeg` compression fallback if using the standard 50 MB Bot API.
-- **Access Tiers:** Admin (`/trust`, `/untrust`, `/trusted`) and trusted users have no duration/size limits; public users are limited to 12 hours / 2 GB.
-
-## Quick Start
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env
-# Edit .env with your BOT_TOKEN and ALLOWED_USER_ID
-.venv/bin/python3 bot.py
-```
-
-*(Optional) Enable 2 GB uploads via local Bot API:*
-```bash
-# Set TELEGRAM_API_ID, TELEGRAM_API_HASH, LOCAL_BOT_API_URL=http://127.0.0.1:8081 in .env
-docker compose up -d
-```
+Швидкий асинхронний Telegram-бот на **aiogram 3** для завантаження **відео, фото, слайдшоу та плейлистів у MP3** з YouTube, TikTok, Instagram, Facebook, Pinterest та інших сервісів.
 
 ---
 
-## 🇺🇦 Українська версія
+## ✨ Основні можливості
 
-Швидкий Telegram-бот для завантаження **відео, фото, слайдшоу та плейлистів у MP3** з YouTube, TikTok, Instagram, Facebook, Pinterest тощо.
+- **Розумне автовизначення контенту:**
+  - **Фото, каруселі та пости** (включно з YouTube Community `/post/...`, TikTok `/photo/...`, Pinterest та прямими посиланнями на картинки) завантажуються одразу без зайвих меню.
+  - Якщо до фото-слайдшоу TikTok є музика — бот надсилає аудіо **відповіддю (reply) на саме фото**.
+  - **Відео** пропонує вибір якості: `🎬 Найкраще (MP4)`, `📱 720p (MP4)` або `🎵 Аудіо (MP3)`.
+  - **Обхід блокувань TikTok:** автоматичний fallback на `gallery-dl` та `tikwm.com` API (включно з `Region locked` постами).
+- **Плейлисти у MP3 (стрімінг пачками):**
+  - Вибір кількості треків: `10`, `25`, `50`, `65`, `100` або `♾ Усі` (підтримує також YouTube Mix `RD...`).
+  - Вшиває обкладинки та метадані (`--embed-thumbnail --add-metadata`).
+  - Надсилає готові треки пачками по **10 штук одразу під час завантаження**, показуючи живий прогрес, і миттєво очищає ОЗУ.
+- **Пріоритет ОЗУ (`/dev/shm`) — збереження SSD:**
+  - Бот перевіряє вільну оперативну пам'ять перед завантаженням. Якщо файл вміщується, завантажує його в `/dev/shm` і видаляє одразу після надсилання (для адміна позначається блискавкою `⚡`).
+- **Кешування та контроль диску:**
+  - Нормалізація URL (ігнорує `?si=`, `fbclid`, `utm_*`, приводить `youtu.be` та `/shorts/` до єдиного вигляду).
+  - При повторному запиті бере файл із кешу та оновлює час доступу (популярні файли не видаляються).
+  - Автоматичне очищення диску спрацьовує лише при перевищенні ліміту **50 ГБ**.
+- **Підтримка файлів до 2 ГБ:**
+  - У комплекті є `docker-compose.yml` для локального сервера `telegram-bot-api` (знімає стандартне обмеження у 50 МБ до **2 ГБ**).
+  - Якщо локальний сервер не використовується, відео понад 49 МБ автоматично стискається через `ffmpeg`.
+- **Рівні доступу:**
+  - Адмін (`/trust`, `/untrust`, `/trusted`) та довірені користувачі не мають обмежень за тривалістю та розміром.
+  - Інші користувачі обмежені до **12 годин** / **2 ГБ**.
 
-### Можливості
-- **Автовизначення контенту:** фото, каруселі та YouTube Community-пости (`/post/...`) завантажуються одразу; до TikTok-слайдшоу звук надсилається відповіддю (reply) на фото.
-- **Плейлисти в MP3:** вибір кількості треків (`10 / 25 / 50 / 65 / 100 / Усі`), обкладинки та теги, відправка пачками по 10 треків **одразу під час завантаження**.
-- **Завантаження в ОЗУ (`/dev/shm`):** економить ресурс SSD, автоматично очищаючись після відправки.
-- **До 2 ГБ без стиснення:** підтримка локального `telegram-bot-api` у Docker (або авто-стиснення через `ffmpeg` для стандартного ліміту 50 МБ).
+---
+
+## 🚀 Швидкий старт
+
+1. Клонуйте репозиторій та створіть віртуальне середовище:
+   ```bash
+   git clone https://github.com/Wano13158/tg-media-downloader.git
+   cd tg-media-downloader
+   python3 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   ```
+2. Налаштуйте `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+   Вкажіть `BOT_TOKEN` (від `@BotFather`) та `ALLOWED_USER_ID` (ваш Telegram ID).
+3. *(Опціонально)* Для зняття ліміту 50 МБ до 2 ГБ впишіть `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `LOCAL_BOT_API_URL=http://127.0.0.1:8081` у `.env` та запустіть локальний Bot API:
+   ```bash
+   docker compose up -d
+   ```
+4. Запустіть бота:
+   ```bash
+   .venv/bin/python3 bot.py
+   ```
