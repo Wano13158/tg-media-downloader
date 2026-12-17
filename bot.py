@@ -978,6 +978,8 @@ async def main():
     else:
         bot = Bot(token=config.BOT_TOKEN)
     dp = Dispatcher()
+    from music_search import music_router
+    dp.include_router(music_router)
     dp.include_router(router)
     asyncio.create_task(cleanup_media_loop())
     await dp.start_polling(bot)
