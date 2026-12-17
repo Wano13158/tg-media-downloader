@@ -1,6 +1,6 @@
 # 📥 TG Media Downloader Bot
 
-> **[🇺🇦 Українська версія (Ukrainian)](README.uk.md)** · **[🇷🇺 Русская версия (Russian)](README.ru.md)**
+> **[🇺🇦 Українська версія (Ukrainian)](README.uk.md)** · **[Русская версия (Russian)](README.ru.md)**
 
 Fast asynchronous Telegram bot (**aiogram 3**) for downloading **videos, photos, slideshows, and MP3 playlists** from YouTube, TikTok, Instagram, Facebook, Pinterest, and more.
 
@@ -48,4 +48,3 @@ docker compose up -d
 ```
 
 ---
-> 🌐 **[Перейти до українського опису →](README.uk.md)**
